@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpendWise — Smart Finance & Budget Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@latest/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <!-- AUTH SCREEN -->
+  <div id="auth-screen" class="auth-wrapper">
+    <div class="auth-card">
+      <div class="brand-logo">
+        <span class="logo-badge">S</span>
+        <h2>SpendWise</h2>
+      </div>
+      <p class="subtitle">Track spending, manage budgets & ask AI about your money</p>
+
+      <div class="auth-tabs">
+        <button id="tab-login" class="active" onclick="switchAuthMode('login')">Log In</button>
+        <button id="tab-register" onclick="switchAuthMode('register')">Create Account</button>
+      </div>
+
+      <form id="auth-form">
+        <div id="name-group" class="hidden">
+          <label>Full Name</label>
+          <input type="text" id="auth-name" placeholder="Vishnu Babu" />
+        </div>
+        <div>
+          <label>Email Address</label>
+          <input type="email" id="auth-email" placeholder="vishnu@example.com" required />
+        </div>
+        <div>
+          <label>Password</label>
+          <input type="password" id="auth-password" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn-primary full-width" id="auth-submit-btn">Log In</button>
+        <p id="auth-error" class="error-text"></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- MAIN DASHBOARD SHELL -->
+  <div id="dashboard-screen" class="app-shell hidden">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="brand-logo">
+        <span class="logo-badge">S</span>
+        <h2>SpendWise</h2>
+      </div>
+
+      <p class="menu-label">MAIN MENU</p>
+      <nav class="nav-links">
+        <button class="nav-btn active" onclick="showSection('overview', this)">Overview</button>
+        <button class="nav-btn" onclick="showSection('transactions', this)">Transactions</button>
+        <button class="nav-btn" onclick="showSection('budgets', this)">Budgets</button>
+        <button class="nav-btn" onclick="showSection('ai-assistant', this)">AI Assistant</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div class="avatar" id="user-avatar">V</div>
+          <div>
+            <strong id="user-display-name">Vishnu</strong>
+            <small>Personal Workspace</small>
+          </div>
+        </div>
+        <button class="btn-logout" onclick="logoutUser()">Log Out</button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title">Overview</h1>
+          <p class="subtitle">Track and optimize your monthly spending</p>
+        </div>
+        <div class="topbar-actions">
+          <input type="month" id="month-picker" onchange="refreshDashboard()" />
+          <button class="btn-primary" onclick="showSection('budgets', document.querySelectorAll('.nav-btn')[2])">+ Set Budget</button>
+        </div>
+      </header>
+
+      <!-- KPI SUMMARY CARDS -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Budget Total</span>
+          <h2 id="kpi-budget">₹0.00</h2>
+          <small id="kpi-budget-sub">0% of budget used</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Incomes</span>
+          <h2 class="text-green" id="kpi-income">₹0.00</h2>
+          <small>This month's earnings</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Expenses</span>
+          <h2 class="text-red" id="kpi-expense">₹0.00</h2>
+          <small>This month's outflow</small>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Savings Rate</span>
+          <h2 id="kpi-savings">0%</h2>
+          <small>Income saved this month</small>
+        </div>
+      </section>
+
+      <!-- SECTION 1: OVERVIEW -->
+      <div id="section-overview" class="view-section">
+        <div class="two-col-grid">
+          <div class="panel-card">
+            <h3>Spending by Category</h3>
+            <canvas id="categoryChart" height="220"></canvas>
+          </div>
+          <div class="panel-card">
+            <h3>Budget Spending Breakdown</h3>
+            <div id="overview-budget-list" class="budget-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 2: TRANSACTIONS -->
+      <div id="section-transactions" class="view-section hidden">
+        <div class="panel-card">
+          <h3 id="tx-form-heading">Add Transaction</h3>
+          <form id="tx-form" class="inline-form">
+            <input type="hidden" id="edit-tx-id" />
+            <input type="text" id="tx-title" placeholder="Title (e.g., Swiggy Lunch)" required />
+            <input type="number" step="0.01" id="tx-amount" placeholder="Amount (₹)" required />
+            <select id="tx-category">
+              <option value="Food">Food</option>
+              <option value="Transport">Transport</option>
+              <option value="Bills">Bills</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Income">Income</option>
+              <option value="Other">Other</option>
+            </select>
+            <select id="tx-type">
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+            </select>
+            <button type="submit" class="btn-primary" id="tx-submit-btn">Save</button>
+            <button type="button" class="btn-secondary hidden" id="tx-cancel-btn" onclick="resetTxForm()">Cancel</button>
+          </form>
+
+          <div class="toolbar">
+            <input type="text" id="filter-search" placeholder="Search title..." oninput="loadTransactions()" />
+            <select id="filter-category" onchange="loadTransactions()">
+              <option value="">All Categories</option>
+              <option value="Food">Food</option>
+              <option value="Transport">Transport</option>
+              <option value="Bills">Bills</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Income">Income</option>
+              <option value="Other">Other</option>
+            </select>
+            <select id="filter-type" onchange="loadTransactions()">
+              <option value="">All Types</option>
+              <option value="expense">Expenses</option>
+              <option value="income">Incomes</option>
+            </select>
+            <label class="btn-secondary upload-btn">
+              Import CSV
+              <input type="file" id="csv-file-input" accept=".csv" hidden onchange="uploadCSV()" />
+            </label>
+          </div>
+
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Title</th>
+                <th>Category</th>
+                <th>Type</th>
+                <th>Amount</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="tx-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SECTION 3: BUDGETS -->
+      <div id="section-budgets" class="view-section hidden">
+        <div class="panel-card">
+          <h3>Set Monthly Category Budget</h3>
+          <form id="budget-form" class="inline-form">
+            <select id="budget-category">
+              <option value="Food">Food</option>
+              <option value="Transport">Transport</option>
+              <option value="Bills">Bills</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Other">Other</option>
+            </select>
+            <input type="number" step="0.01" id="budget-limit" placeholder="Monthly Limit (₹)" required />
+            <button type="submit" class="btn-primary">Save Budget</button>
+          </form>
+          <div id="full-budget-list" class="budget-list" style="margin-top: 20px;"></div>
+        </div>
+      </div>
+
+      <!-- SECTION 4: AI FINANCIAL ASSISTANT (Connected in Milestone 4) -->
+      <div id="section-ai-assistant" class="view-section hidden">
+        <div class="panel-card">
+          <h3>AI Financial Assistant</h3>
+          <p class="subtitle">Ask questions grounded in your real PostgreSQL transactions (e.g., "Why did I spend more this month?").</p>
+          <div id="ai-chat-box" class="chat-box">
+            <div class="chat-msg bot">Hello! We will wire up my live SQL analytics brain in Milestone 4 right after you test this dashboard.</div>
+          </div>
+          <form id="ai-form" class="inline-form" style="margin-top: 12px;">
+            <input type="text" id="ai-question" placeholder="Ask about your spending habits..." required />
+            <button type="submit" class="btn-primary">Ask AI</button>
+          </form>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
