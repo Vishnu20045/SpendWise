@@ -1,22 +1,31 @@
-# SpendWise — Full-Stack Personal Finance & Budget SaaS
+# SpendWise — Full-Stack Personal Finance, Budgeting & AI Analytics SaaS
 
-SpendWise is a multi-user personal finance, smart budgeting, and grounded AI analytics web application built with **FastAPI**, **PostgreSQL**, **SQLAlchemy**, and vanilla **HTML/CSS/JavaScript**.
+SpendWise is an end-to-end, multi-user personal finance and budget management web application built with **FastAPI**, **PostgreSQL**, **SQLAlchemy**, and vanilla **HTML/CSS/JavaScript**. It enables users to securely track income and expenses, bulk-import bank CSV files with duplicate protection, monitor monthly category budgets with live threshold alerts, and query a grounded AI financial assistant backed by real SQL analytics.
 
-## Key Features
-- **JWT Authentication & Multi-User Isolation:** Secure registration and login using Argon2id password hashing (`pwdlib`) and Bearer JWT tokens (`pyjwt`), scoping all data strictly by `user_id`.
-- **Full Transaction Management & CSV Import:** Create, edit, delete, search, and filter income/expense records, plus bulk CSV import with row-level Pydantic validation and SHA-256 fingerprint duplicate blocking.
-- **Smart Category Budgets & Analytics:** Monthly category spending limits with automatic 80% warning / 100% exceeded progress bars, KPI cards (Income, Expenses, Savings Rate), and `Chart.js` category breakdowns.
-- **Grounded AI Financial Assistant:** Queries live PostgreSQL aggregates and flags unusual spending spikes (>2x average expense) to answer user questions without hallucinating figures.
-- **Automated API Testing:** End-to-end `pytest` suite covering auth guards, CRUD operations, budget threshold alerts, and AI responses.
+---
 
-## Tech Stack
-- **Backend:** Python, FastAPI, Uvicorn, SQLAlchemy, Pydantic, `pwdlib[argon2]`, `pyjwt`
-- **Database:** PostgreSQL
-- **Frontend:** HTML5, CSS3, JavaScript (ES6+), Chart.js
-- **Testing:** `pytest`, FastAPI `TestClient`
+## Project Architecture
 
-## Local Setup
-1. Create and activate a virtual environment:
-   ```bash
-   python -m venv .venv
-   .venv\Scripts\activate
+```text
+SpendWise/
+├── backend/
+│   ├── main.py                  # FastAPI application, CORS, JWT dependency & REST API endpoints
+│   ├── database.py              # SQLAlchemy engine, PostgreSQL connection & session management
+│   ├── models/
+│   │   ├── user.py              # Users table (id, full_name, email, hashed_password, created_at)
+│   │   ├── expense.py           # Expenses table (user_id FK, title, amount, category, type, row_hash)
+│   │   └── budget.py            # Budgets table (user_id FK, category, monthly_limit, month)
+│   └── services/
+│       ├── auth_service.py      # Argon2id password hashing & JWT token creation/verification
+│       └── ai_service.py        # Grounded SQL aggregation, anomaly detection & AI Q&A logic
+├── frontend/
+│   ├── index.html               # Auth screen & multi-view SaaS dashboard shell
+│   ├── style.css                # Responsive emerald/slate SaaS UI, KPI cards & progress bars
+│   └── app.js                   # Fetch API client, JWT localStorage handling, Chart.js & DOM logic
+├── tests/
+│   ├── __init__.py
+│   └── test_api.py              # Automated pytest suite using FastAPI TestClient
+├── .env                         # Local database credentials & JWT secret (ignored by Git)
+├── .gitignore                   # Excludes .env, .venv/, __pycache__/, and .pytest_cache/
+├── requirements.txt             # Frozen Python dependencies
+└── sample_expenses.csv          # Sample CSV file for testing bulk import & duplicate detection
